@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Our Story in Photos ❤️</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: Arial, sans-serif; background: linear-gradient(135deg,#f5f7fa,#c3cfe2); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; color:#333; }
+    .container { max-width:900px; width:100%; background:#fff; border-radius:18px; padding:32px; box-shadow:0 10px 30px rgba(0,0,0,0.1); position:relative; overflow:hidden; }
+    h1 { color:#ff6b8b; font-size:2rem; margin-bottom:14px; text-align:center; }
+    .question-box { background:linear-gradient(135deg,#ffecd2,#fcb69f); padding:20px; border-radius:12px; border:3px solid #ff9a9e; text-align:center; }
+    .question { font-size:1.25rem; font-weight:700; color:#d44d5c; margin-bottom:10px; }
+    .buttons-container { display:flex; gap:16px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+    .btn { padding:12px 28px; border:none; border-radius:40px; cursor:pointer; font-weight:700; box-shadow:0 6px 14px rgba(0,0,0,0.08); }
+    #yesBtn { background:linear-gradient(135deg,#43e97b,#38f9d7); color:#fff; }
+    #noBtn { background:linear-gradient(135deg,#ff6b8b,#ff8e53); color:#fff; will-change:transform; position:relative; }
+    .photo-gallery { display:none; margin-top:18px; padding:18px; background:#f8f9fa; border-radius:10px; border:2px dashed #ff9a9e; }
+    .photos-container { display:grid; grid-template-columns: repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+    .photo-item { height:160px; background:#e9ecef; border-radius:10px; overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center; }
+    .photo-item img { width:100%; height:100%; object-fit:cover; display:block; }
+    .photo-caption { position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.6); color:#fff; font-size:0.85rem; padding:6px; text-align:center; }
+    .final-message { display:none; margin-top:16px; padding:18px; border-radius:10px; background:linear-gradient(135deg,#a8edea,#fed6e3); }
+    .hearts { position:absolute; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+    .heart { position:absolute; font-size:20px; opacity:0; animation:float 6s linear infinite; }
+    @keyframes float { 0%{transform:translateY(110vh) rotate(0); opacity:0} 10%{opacity:1} 90%{opacity:1} 100%{transform:translateY(-20vh) rotate(360deg); opacity:0} }
+    .admin-toggle { position:absolute; right:12px; top:12px; background:rgba(0,0,0,0.06); border-radius:8px; padding:6px 8px; cursor:pointer; font-size:0.9rem; }
+    .admin-panel { position:fixed; right:14px; top:56px; background:#fff; border:1px solid #ddd; border-radius:8px; padding:12px; width:300px; box-shadow:0 6px 18px rgba(0,0,0,0.08); display:none; z-index:1000; }
+    .admin-panel label { display:block; font-size:0.85rem; margin-top:8px; color:#333; }
+    .admin-panel input[type="text"], .admin-panel textarea { width:100%; padding:6px 8px; margin-top:6px; border-radius:6px; border:1px solid #ccc; font-size:0.95rem; }
+    .admin-panel .small { font-size:0.8rem; color:#666; margin-top:6px; }
+    .save-btn { margin-top:10px; padding:8px 12px; border-radius:8px; background:#4facfe; color:#fff; border:none; cursor:pointer; }
+    @media (max-width:600px) { .photos-container { grid-template-columns:1fr; } .admin-panel { width:90%; left:5%; right:5%; } }
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <div class="hearts" id="heartsContainer" aria-hidden="true"></div>
+
+    <button class="admin-toggle" id="adminToggle">Edit ✏️</button>
+
+    <h1 id="pageTitle">✨ A Special Question ✨</h1>
+
+    <div class="question-box" id="questionBox">
+      <div class="question" id="questionText">Will you be my Valentine?</div>
+      <div class="buttons-container">
+        <button class="btn" id="yesBtn">YES! ❤️</button>
+        <button class="btn" id="noBtn">Hmm... 🤔</button>
+      </div>
+    </div>
+
+    <div class="photo-gallery" id="photoGallery" aria-hidden="true">
+      <div style="font-weight:700; color:#ff6b8b; margin-bottom:10px;">Remember these moments?</div>
+      <div class="photos-container" id="photosContainer"></div>
+      <p style="margin-top:10px;">Each one makes me smile. Now... about that question above...</p>
+    </div>
+
+    <div class="final-message" id="finalMessage" aria-live="polite">
+      <div style="font-size:1.2rem; font-weight:800; color:#d44d5c;" id="finalTitle">You Said YES! 🎉</div>
+      <div id="customMessage" style="margin-top:8px;">I knew you would! Every moment with you is special...</div>
+    </div>
+
+    <div style="margin-top:10px; font-style:italic; color:#666;" id="secretCounter">(She clicked "Hmm..." <span id="clickCount">0</span> times)</div>
+  </div>
+
+  <!-- Click sounds: put your own sounds at audio/no-sound.mp3 and audio/yes-sound.mp3 -->
+  <audio id="noSound" preload="auto" src="audio/no-sound.mp3"></audio>
+  <audio id="yesSound" preload="auto" src="audio/yes-sound.mp3"></audio>
+
+  <div class="admin-panel" id="adminPanel" aria-hidden="true">
+    <div style="font-weight:700">Edit content (preview only)</div>
+
+    <label>Page Title
+      <input type="text" id="inputPageTitle" />
+    </label>
+
+    <label>Question text
+      <input type="text" id="inputQuestion" />
+    </label>
+
+    <label>Final message
+      <textarea id="inputFinalMessage" rows="3"></textarea>
+    </label>
+
+    <label>Sender name
+      <input type="text" id="inputSender" />
+    </label>
+
+    <label>Recipient name
+      <input type="text" id="inputRecipient" />
+    </label>
+
+    <div class="small">Photos: you can add URLs for preview. For publishing, upload images into a photos/ folder in the repo and update the photos array in this file (see comments below).</div>
+    <label>Photo URLs (comma separated)
+      <input type="text" id="inputPhotoUrls" placeholder="photos/photo1.jpg, photos/photo2.jpg or full URLs" />
+    </label>
+
+    <button class="save-btn" id="saveAdmin">Save & Preview</button>
+    <div style="margin-top:8px; font-size:0.85rem; color:#555;">Changes are stored in your browser (local preview). To make them permanent on the website, edit this file and commit to the repository, and add your image files to a photos/ folder.</div>
+  </div>
+
+  <script>
+    const defaultConfig = {
+      pageTitle: "✨ Naishakal, a Special Question ✨",
+      question: "Will you be my Valentine, Naishakal?",
+      finalMessage: "I knew you would! Every moment with you is special, and I can't wait for all our adventures ahead.",
+      senderName: "Kaushal",
+      recipientName: "Naishakal",
+      photos: [
+        "photos/photo1.jpg",
+        "photos/photo2.jpg",
+        "photos/photo3.jpg",
+        "photos/photo4.jpg"
+      ],
+      photoCaptions: [
+        "Quiet moment",
+        "Late-night call — your smile",
+        "Candid laugh",
+        "Thumbs up memory"
+      ],
+      noButtonTexts: ["Hmm... 🤔","Are you sure? 😏","Think again! 😉","Really? 🙃","Last chance! 😊","Okay fine! 😍"],
+      heartColors: ["#ff6b8b","#ff8e53","#43e97b","#4facfe","#a8edea"]
+    };
+
+    const savedConfig = JSON.parse(localStorage.getItem('valentineConfig') || 'null') || defaultConfig;
+    let noClickCount = Number(localStorage.getItem('noClickCount') || 0);
+
+    const pageTitleEl = document.getElementById('pageTitle');
+    const questionText = document.getElementById('questionText');
+    const photosContainer = document.getElementById('photosContainer');
+    const photoGallery = document.getElementById('photoGallery');
+    const finalMessage = document.getElementById('finalMessage');
+    const customMessage = document.getElementById('customMessage');
+    const finalTitle = document.getElementById('finalTitle');
+    const clickCountDisplay = document.getElementById('clickCount');
+    const heartsContainer = document.getElementById('heartsContainer');
+    const noBtn = document.getElementById('noBtn');
+    const yesBtn = document.getElementById('yesBtn');
+    const noSound = document.getElementById('noSound');
+    const yesSound = document.getElementById('yesSound');
+
+    const adminToggle = document.getElementById('adminToggle');
+    const adminPanel = document.getElementById('adminPanel');
+    const inputPageTitle = document.getElementById('inputPageTitle');
+    const inputQuestion = document.getElementById('inputQuestion');
+    const inputFinalMessage = document.getElementById('inputFinalMessage');
+    const inputSender = document.getElementById('inputSender');
+    const inputRecipient = document.getElementById('inputRecipient');
+    const inputPhotoUrls = document.getElementById('inputPhotoUrls');
+    const saveAdmin = document.getElementById('saveAdmin');
+
+    function applyConfig(cfg) {
+      pageTitleEl.textContent = cfg.pageTitle;
+      questionText.textContent = cfg.question;
+      customMessage.textContent = cfg.finalMessage + (cfg.senderName ? (" — " + cfg.senderName) : "");
+      finalTitle.textContent = `You Said YES, ${cfg.recipientName || ""}! 🎉`;
+      clickCountDisplay.textContent = noClickCount || 0;
+
+      photosContainer.innerHTML = '';
+      if (Array.isArray(cfg.photos) && cfg.photos.length) {
+        cfg.photos.forEach((p, idx) => {
+          const item = document.createElement('div');
+          item.className = 'photo-item';
+          const img = document.createElement('img');
+          img.src = p;
+          img.alt = `photo-${idx+1}`;
+          img.loading = 'lazy';
+          const caption = document.createElement('div');
+          caption.className = 'photo-caption';
+          caption.textContent = (cfg.photoCaptions && cfg.photoCaptions[idx]) ? cfg.photoCaptions[idx] : `Memory ${idx+1}`;
+          item.appendChild(img);
+          item.appendChild(caption);
+          photosContainer.appendChild(item);
+        });
+      }
+    }
+
+    function createHearts(count=12) {
+      for (let i=0;i<count;i++) {
+        const h = document.createElement('div');
+        h.className = 'heart';
+        h.textContent = '❤️';
+        h.style.left = (Math.random()*100) + 'vw';
+        h.style.top = (Math.random()*100) + 'vh';
+        h.style.color = savedConfig.heartColors[Math.floor(Math.random()*savedConfig.heartColors.length)];
+        h.style.fontSize = (Math.random()*22 + 12) + 'px';
+        h.style.animationDelay = (Math.random()*3) + 's';
+        heartsContainer.appendChild(h);
+        setTimeout(()=>h.remove(), 11000);
+      }
+    }
+
+    function celebrate() {
+      for (let i=0;i<40;i++){
+        setTimeout(()=>{
+          const h = document.createElement('div');
+          h.className = 'heart';
+          h.textContent = '❤️';
+          h.style.left = (Math.random()*100) + 'vw';
+          h.style.color = savedConfig.heartColors[Math.floor(Math.random()*savedConfig.heartColors.length)];
+          h.style.fontSize = (Math.random()*28 + 10) + 'px';
+          heartsContainer.appendChild(h);
+          setTimeout(()=>h.remove(),7000);
+        }, i*80);
+      }
+    }
+
+    // safe play helper: attempt to play and ignore if blocked
+    function safePlay(audioEl) {
+      if (!audioEl) return;
+      audioEl.currentTime = 0;
+      audioEl.play().catch(()=>{/* ignore - user gesture required or blocked */});
+    }
+
+    noBtn.addEventListener('click', ()=>{
+      // play "no" click sound
+      safePlay(noSound);
+
+      noClickCount++;
+      localStorage.setItem('noClickCount', noClickCount);
+      clickCountDisplay.textContent = noClickCount;
+      const maxNo = savedConfig.noButtonTexts.length;
+      const scale = Math.max(0.5, 1 - (noClickCount*0.12));
+      if (noClickCount < maxNo) {
+        const x = Math.random()*160 - 80;
+        const y = Math.random()*80 - 40;
+        noBtn.style.transform = `translate(${x}%,${y}%) scale(${scale})`;
+        noBtn.textContent = savedConfig.noButtonTexts[Math.min(noClickCount, savedConfig.noButtonTexts.length-1)];
+        if (noClickCount === 2) {
+          photoGallery.style.display = 'block';
+          photoGallery.scrollIntoView({behavior:'smooth'});
+        }
+      } else {
+        noBtn.textContent = "OK YES! 💖";
+        noBtn.style.background = "linear-gradient(135deg,#43e97b,#38f9d7)";
+        // convert to yes handler (it will play yes sound when clicked next)
+        noBtn.onclick = () => {
+          safePlay(yesSound);
+          yesBtn.click();
+        };
+      }
+    });
+
+    noBtn.addEventListener('mouseover', function() {
+      if (noClickCount < savedConfig.noButtonTexts.length) {
+        const x = Math.random()*90 - 45;
+        const y = Math.random()*90 - 45;
+        this.style.transform = `translate(${x}%,${y}%)`;
+      }
+    });
+
+    yesBtn.addEventListener('click', function(){
+      // play "yes" sound then show final message
+      safePlay(yesSound);
+      finalMessage.style.display = 'block';
+      photoGallery.style.display = 'none';
+      document.getElementById('questionBox').style.display = 'none';
+      createHearts(18);
+      celebrate();
+      finalMessage.scrollIntoView({behavior:'smooth'});
+    });
+
+    adminToggle.addEventListener('click', ()=>{
+      const visible = adminPanel.style.display === 'block';
+      adminPanel.style.display = visible ? 'none' : 'block';
+    });
+
+    function loadAdminInputs() {
+      inputPageTitle.value = savedConfig.pageTitle || '';
+      inputQuestion.value = savedConfig.question || '';
+      inputFinalMessage.value = savedConfig.finalMessage || '';
+      inputSender.value = savedConfig.senderName || '';
+      inputRecipient.value = savedConfig.recipientName || '';
+      inputPhotoUrls.value = (Array.isArray(savedConfig.photos) ? savedConfig.photos.join(', ') : '');
+    }
+
+    saveAdmin.addEventListener('click', ()=>{
+      const newCfg = {
+        ...savedConfig,
+        pageTitle: inputPageTitle.value || savedConfig.pageTitle,
+        question: inputQuestion.value || savedConfig.question,
+        finalMessage: inputFinalMessage.value || savedConfig.finalMessage,
+        senderName: inputSender.value || savedConfig.senderName,
+        recipientName: inputRecipient.value || savedConfig.recipientName,
+        photos: inputPhotoUrls.value.split(',').map(s=>s.trim()).filter(Boolean)
+      };
+      localStorage.setItem('valentineConfig', JSON.stringify(newCfg));
+      Object.assign(savedConfig, newCfg);
+      applyConfig(savedConfig);
+      adminPanel.style.display = 'none';
+    });
+
+    applyConfig(savedConfig);
+    createHearts(10);
+    loadAdminInputs();
+  </script>
+</body>
+</html>
